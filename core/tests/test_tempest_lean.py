@@ -139,6 +139,40 @@ async def test_read_cache_pointer_and_diff(home, tmp_path, monkeypatch):
     assert "baris 10" in tools[4]  # another range is a real read
 
 
+async def test_read_cache_never_loops_on_pointers(home, tmp_path, monkeypatch):
+    """Hard bench 2026-10-24 (feature-refund): diff -> pointer -> read with limit just to see the file.
+    After a diff, after a pointer, or after a failed edit, the next read_file returns the full text."""
+    lines = "".join(f"baris {i}\n" for i in range(60))
+    (tmp_path / "big.txt").write_text(lines)
+    seen = []
+    script = [("", [_call("r1", "read_file", path="big.txt")]),
+              ("", [_call("r2", "read_file", path="big.txt")]),       # pointer
+              ("", [_call("r3", "read_file", path="big.txt")]),       # asks again -> full text
+              ("", [_call("e", "edit_file", path="big.txt", old_string="baris 30\n", new_string="baris X\n")]),
+              ("", [_call("r4", "read_file", path="big.txt")]),       # diff only
+              ("", [_call("r5", "read_file", path="big.txt")]),       # after a diff -> full text
+              ("", [_call("e2", "edit_file", path="big.txt", old_string="tidak ada", new_string="y")]),
+              ("", [_call("r6", "read_file", path="big.txt")]),       # after a failed edit -> full text
+              ("ok", [])]
+    agent, rec = _agent(home, tmp_path, monkeypatch, script, seen)
+    await agent.run_turn("lihat big.txt")
+    tools = [m["content"] for m in rec["messages"] if m.get("role") == "tool"]
+    assert tools[1].startswith("(tidak dibaca ulang")
+    assert "baris 59" in tools[2] and not tools[2].startswith("(")
+    assert tools[4].startswith("(file berubah")
+    assert "baris 59" in tools[5] and "baris X" in tools[5] and not tools[5].startswith("(")
+    assert tools[6].startswith("error")
+    assert "baris 59" in tools[7] and not tools[7].startswith("(")
+
+
+async def test_edit_file_accepts_edits_as_json_string(tmp_path):
+    from neovarch.tools import ToolContext, tool_edit_file
+    (tmp_path / "a.py").write_text("x = 1\ny = 2\n")
+    edits = json.dumps([{"old_text": "x = 1", "new_text": "x = 10"}, {"old_text": "y = 2", "new_text": "y = 20"}])
+    out = await tool_edit_file({"path": "a.py", "edits": edits}, ToolContext(cwd=tmp_path, approve=None))
+    assert out.startswith("edited") and (tmp_path / "a.py").read_text() == "x = 10\ny = 20\n"
+
+
 async def test_read_cache_off_when_lean_off(home, tmp_path, monkeypatch):
     (tmp_path / "f.txt").write_text("isi\n")
     seen = []

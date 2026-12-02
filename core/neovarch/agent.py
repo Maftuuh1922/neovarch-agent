@@ -832,8 +832,8 @@ class Agent:
                     elif st and st.get("memory_dedup") and prep.name in tempest_memory.MEMORY_TOOLS \
                             and tempest_memory.guard_write(prep.name, args, cfgmod.neovarch_home() / "memory")[1]:
                         result = tempest_memory.guard_write(prep.name, args, cfgmod.neovarch_home() / "memory")[1]
-                    elif st and prep.name == "read_file" and self._read_hit(st, args) is not None:
-                        result = self._read_hit(st, args)  # lean: unchanged file already in context
+                    elif st and prep.name == "read_file" and (hit := self._read_hit(st, args)) is not None:
+                        result = hit  # lean: unchanged file already in context
                         fut = prefetched.pop(call.id, None)
                         if fut is not None:
                             fut.cancel()
@@ -854,6 +854,9 @@ class Agent:
                             tempest_memory.note_memory_write(self.rec)
                     if st and prep.name == "read_file":
                         result = self._read_seen(st, args, result)
+                    elif st and prep.name in ("edit_file", "write_file", "apply_patch") \
+                            and str(result).startswith(("error", "rejected")):
+                        self._read_forget(args)  # the next read_file of that file gets the full text
                     if st and prep.name in tempest_ground.WEB_TOOLS and not str(result).startswith(("error", "tidak ditemukan")):
                         self._web_texts.append(str(result))
                     if st:
@@ -1027,6 +1030,11 @@ class Agent:
             return None
         if (stat.st_mtime_ns, stat.st_size) != seen["stat"]:
             return None
+        if seen.get("partial") or seen.get("pointed"):
+            # The last answer was only a diff (the full current text was never shown), or the model asks
+            # again right after a pointer: it cannot see the text -> a real read, not another pointer.
+            return None
+        seen["pointed"] = True
         return (f"(tidak dibaca ulang: {key[0]} belum berubah sejak read_file sebelumnya di turn ini; isinya masih "
                 "ada di atas. Untuk bagian lain pakai offset/limit, atau grep.)")
 
@@ -1049,14 +1057,33 @@ class Agent:
         prev = reads.get(key)
         reads[key] = {"stat": (stat.st_mtime_ns, stat.st_size), "epoch": self._read_epoch(), "text": text}
         if prev and prev["epoch"] == self._read_epoch() and prev.get("text") is not None and text is not None \
-                and key[1] == 1:
+                and key[1] == 1 and not prev.get("partial"):
             import difflib
             diff = "\n".join(difflib.unified_diff(prev["text"].splitlines(), text.splitlines(),
                                                   "sebelumnya", "sekarang", n=2, lineterm=""))
             if diff and len(diff) < 0.5 * len(result):
+                reads[key]["partial"] = True  # only a diff went out: the next read sends the full text
                 return (f"(file berubah sejak read_file sebelumnya di turn ini; hanya perubahannya, unified diff, "
                         f"nomor baris di header @@:)\n{diff}")
         return result
+
+    def _read_forget(self, args: dict) -> None:
+        """A failed edit/write/patch: the model's picture of the file is wrong, so drop the read cache for
+        that file (apply_patch: every file) - the next read_file returns the full text, never a pointer."""
+        reads = getattr(self, "_reads", None)
+        if not reads:
+            return
+        raw = str(args.get("path") or "")
+        if not raw:
+            reads.clear()
+            return
+        try:
+            path = str(self._resolve_path(raw))
+        except (TypeError, ValueError, OSError):
+            reads.clear()
+            return
+        for key in [k for k in reads if k[0] == path]:
+            reads.pop(key, None)
 
     def _vault_record(self, cfg: dict, files_changed: list[str]) -> None:
         """Keep this chat, its project and the files it changed as linked notes in the Obsidian

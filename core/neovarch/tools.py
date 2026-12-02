@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import html
+import json
 import os
 import re
 import time
@@ -281,6 +282,11 @@ async def tool_edit_file(args: dict, ctx: ToolContext) -> str:
     from neovarch import tools_code
     p = _resolve(ctx, str(args.get("path") or ""))
     edits = args.get("edits")
+    if isinstance(edits, str) and edits.strip()[:1] in ("[", "{"):
+        try:  # some models send the edits array as a JSON string
+            edits = json.loads(edits)
+        except (json.JSONDecodeError, ValueError):
+            pass
     if isinstance(edits, dict):
         edits = [edits]
     if not isinstance(edits, list) or not edits:
