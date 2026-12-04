@@ -39,7 +39,11 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        # Deprecation notices (info level) from a newer stable SDK, e.g. the
+        # `package:flutter/material.dart` -> `material_ui` notice, fail the job
+        # because analyze treats infos as fatal. Keep errors and warnings fatal;
+        # the migration itself is a separate change.
+        run: flutter analyze --no-fatal-infos
 
       # Targeted unit tests for the phone logic touched in 1.4.7 (the full
       # suite is not gated yet). Add files here as they are kept green.
