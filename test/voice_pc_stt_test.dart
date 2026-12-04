@@ -9,8 +9,8 @@ import 'package:neovarch_agent/remote/ui/dictation_strip.dart';
 import 'package:neovarch_agent/state/voice_service.dart';
 
 class _Engine implements SpeechEngine {
-  _Engine({this.ready = false});
-  bool ready;
+  _Engine();
+  bool ready = false;
   int listens = 0;
   @override
   Future<bool> initialize({required void Function(String error) onError, required void Function(String status) onStatus}) async => ready;
