@@ -67,6 +67,26 @@ def test_apply_patch_unified_diff_and_crlf(tmp_path):
     assert (tmp_path / "w.txt").read_bytes() == b"a\r\nc\r\n" and summary[0].startswith("M w.txt")
 
 
+def test_apply_patch_unified_diff_with_other_left_name(tmp_path):
+    """`diff -u backup.py a.py`: the +++ name is the file to patch, not a rename."""
+    (tmp_path / "a.orig").write_text("x = 1\n")
+    (tmp_path / "a.py").write_text("x = 1\n")
+    diff = "--- a.orig\t2026-10-24 05:00:00.000000000 +0700\n+++ a.py\t2026-10-24 05:00:00.000000000 +0700\n@@ -1 +1 @@\n-x = 1\n+x = 2\n"
+    changes, summary = tools_patch.plan(diff, lambda r: tmp_path / r)
+    tools_patch.write(changes)
+    assert (tmp_path / "a.py").read_text() == "x = 2\n" and summary[0].startswith("M a.py")
+
+
+def test_apply_patch_git_rename_still_moves(tmp_path):
+    (tmp_path / "old.py").write_text("x = 1\n")
+    diff = ("diff --git a/old.py b/new.py\nsimilarity index 90%\nrename from old.py\nrename to new.py\n"
+            "--- a/old.py\n+++ b/new.py\n@@ -1 +1 @@\n-x = 1\n+x = 2\n")
+    changes, summary = tools_patch.plan(diff, lambda r: tmp_path / r)
+    tools_patch.write(changes)
+    assert not (tmp_path / "old.py").exists() and (tmp_path / "new.py").read_text() == "x = 2\n"
+    assert summary[0].startswith("R old.py -> new.py")
+
+
 async def test_shell_heredoc_apply_patch(home, tmp_path):
     cmd = "apply_patch <<'EOF'\n*** Begin Patch\n*** Add File: h.txt\n+hi\n*** End Patch\nEOF"
     out = await run_tool("shell", {"command": cmd}, _ctx(tmp_path))

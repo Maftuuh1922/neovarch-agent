@@ -72,6 +72,7 @@ def _strip_fences(text: str) -> str:
 def _from_unified(lines: list[str]) -> list[str]:
     """``--- a/x`` / ``+++ b/x`` diffs -> V4A lines."""
     out, i = [BEGIN], 0
+    renames: set[str] = set()  # "rename to X" headers: the only trustworthy sign of a move
     while i < len(lines):
         ln = lines[i]
         if ln.startswith("--- ") and i + 1 < len(lines) and lines[i + 1].startswith("+++ "):
@@ -83,11 +84,17 @@ def _from_unified(lines: list[str]) -> list[str]:
                 out.append(f"*** Add File: {new}")
             elif new == "/dev/null":
                 out.append(f"*** Delete File: {old}")
-            else:
+            elif new in renames:
                 out.append(f"*** Update File: {old}")
-                if new != old:
-                    out.append(f"*** Move to: {new}")
+                out.append(f"*** Move to: {new}")
+            else:
+                # Not a rename (e.g. `diff -u a.orig a.py`): the +++ name is the file to patch.
+                out.append(f"*** Update File: {new}")
             i += 2
+            continue
+        if ln.startswith("rename to "):
+            renames.add(ln[len("rename to "):].split("\t")[0].strip())
+            i += 1
             continue
         if ln.startswith("@@"):
             out.append("@@")
