@@ -3,6 +3,59 @@
 Semua perubahan penting Neovarch Agent (desktop, core, dan aplikasi HP). Yang terbaru di atas.
 Aplikasi HP menampilkan isi yang sama di **Profil › Riwayat perubahan** (`lib/remote/changelog.dart`; `test/changelog_test.dart` menjaga keduanya tetap sama).
 
+## [1.4.9] — 2026-12-08
+
+Dikte suara lewat PC (rekam di HP, transkrip lokal gratis), Crew (tim agen yang disusun agen utama, desktop dan HP), visual inline di chat, alat Kiro, Tempest lebih hemat panggilan model, perbaikan read_file/edit_file/apply_patch, AGP 9.1.1, dan paper teknis.
+Berisi PR #59–#65, #68, #71, plus perbaikan Tempest dan Voice STT.
+
+### Penting saat memperbarui
+
+- Perbarui aplikasi desktop dan aplikasi HP bersamaan.
+- Dikte lewat PC butuh mesin STT lokal di PC: `pip install "neovarch[stt]"` atau faster-whisper / whisper.cpp. Tanpa itu HP memakai pengenal bawaan atau Vosk (Inggris), dan desktop menampilkan pesan yang jelas.
+- Alat Kiro butuh `kiro-cli` terpasang (https://cli.kiro.dev/install). Crew dan Kiro selalu meminta persetujuan sebelum mengubah berkas atau menjalankan perintah.
+
+### Dikte suara (Voice STT)
+
+- HP merekam suara (AAC/m4a 16 kHz), PC mentranskrip secara lokal dengan faster-whisper atau whisper.cpp: gratis, tanpa API berbayar, dan rekaman dikirim ke PC-mu sendiri.
+- Endpoint baru `/api/audio/transcribe` dan `/api/audio/stt/status`; panel Profil › Dikte suara berisi pilihan Otomatis / Lewat PC, Kirim otomatis (default mati), dan tombol Cek PC.
+- Urutan Otomatis: pengenal HP → dialog sistem → PC → Vosk (Inggris). Galat transkripsi dibedakan dari “STT tidak tersedia” dan pesannya jelas di desktop dan HP.
+- Desktop juga memakai endpoint yang sama, jadi transkripsi jalan begitu core punya mesinnya.
+
+### Crew
+
+- Tim agen untuk satu tujuan: agen utama merancang anggota (maks. 5), tugas (maks. 8), dan alur; tidak ada yang berjalan sebelum kamu menyetujui usulan.
+- Desktop: menu Crew (`/crew`) dengan tab Crew, Riwayat, Lanjutan, plus kartu Crew di panel konteks. HP: tab Crew dengan Crew, Tugas, Lanjutan.
+- Dua alur: berurutan (sequential) atau dipimpin manajer (hierarchical, revisi sekali per tugas). Template cadangan: Riset, Konten, Coding, Riset + Laporan.
+- Ruang pixel menampilkan tiap anggota di mejanya dengan status (santai, bekerja, memeriksa, butuh kamu, selesai, galat); hasil tersimpan di Riwayat dan bisa dijalankan lagi.
+- Tiap anggota hanya mendapat kelompok alat dari rancangannya; aksi berisiko tetap lewat persetujuan.
+
+### Visual inline
+
+- Blok kode `visual` di jawaban digambar sebagai kartu (judul, gambar, caption): spec JSON (graph, flow, bar, timeline, compare), SVG, atau HTML+CSS kecil; renderer yang sama di desktop dan HP.
+- Alat `visual_check` + skill `visual-inline` memeriksa JSON/SVG/HTML, elemen terlarang, teks di luar viewBox, dan ukuran huruf sebelum blok dikirim.
+- Lebar menyesuaikan kartu/layar (desktop mengukur lebar kartu, HP memakai lebar WebView); contoh ada di `core/neovarch/skillpack/visual-inline/examples`.
+
+### Kiro
+
+- Alat `kiro`: agen utama menyerahkan tugas coding ke Kiro CLI di worktree git sementara (repo asli tidak disentuh); diff disimpan sebagai proposal di `~/.neovarch/kiro-proposals` dan baru masuk repo setelah kamu menyetujui `apply` lewat gerbang persetujuan yang sama dengan `shell`.
+- `.kiro/` steering dan spec Kiroween 2026 (Neovarch Agent + Kiro Crew) ditambahkan.
+
+### Tempest & alat agen
+
+- Tempest lean turns: pekerjaan yang sama dengan lebih sedikit panggilan model — langkah digabung, cache baca, snapshot proyek, tes otomatis setelah edit, dan pemulihan tool call DSML.
+- `read_file` tidak lagi berputar pada pointer/diff: setelah jawaban sebagian atau pointer, bacaan berikutnya mengirim teks penuh; cache berkas dibuang saat edit gagal.
+- `edit_file` menerima `edits` yang dikirim model sebagai string JSON.
+- `apply_patch`: unified diff dengan nama kiri/kanan berbeda tidak lagi dianggap pindah berkas; Move hanya dipakai bila ada header git rename.
+
+### Android & CI
+
+- Android Gradle Plugin 9.1.1 (minimum Flutter stable) dan `flutter analyze --no-fatal-infos` supaya info deprecation SDK tidak memerahkan build.
+
+### Dokumen
+
+- Paper teknis Neovarch Agent (LaTeX + PDF, grafik, referensi, data benchmark) di `docs/paper`, dengan tautan di README.
+- Header `docs/remote-protocol.md` diselaraskan dengan NOTICE: core adalah kode asli, desktop diturunkan dari Hermes Desktop @61b7f95.
+
 ## [1.4.8] — 2026-10-14
 
 Codemode (satu program memanggil banyak alat dalam satu panggilan model), Kantor ala Paperclip yang benar-benar bekerja, perintah neovarch update dan cek pembaruan dari GitHub Releases, Pamerkan dengan radar pemakaian nyata, Vault jadi vault Obsidian asli, Tempest v2 dengan web_search tanpa konfigurasi, alat agen yang lebih pintar, Mode Desain, dan chat Android yang lebih rapi.

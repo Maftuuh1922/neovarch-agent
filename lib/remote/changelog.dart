@@ -27,6 +27,45 @@ class ChangelogEntry {
 /// Newest first. Keep in step with CHANGELOG.md.
 const changelog = <ChangelogEntry>[
   ChangelogEntry(
+    version: '1.4.9',
+    date: '2026-12-08',
+    summary: 'Dikte suara lewat PC (rekam di HP, transkrip lokal gratis), Crew (tim agen yang disusun agen utama, desktop dan HP), visual inline di chat, alat Kiro, Tempest lebih hemat panggilan model, perbaikan read_file/edit_file/apply_patch, AGP 9.1.1, dan paper teknis.',
+    sections: [
+      ChangelogSection('Penting saat memperbarui', [
+        'Perbarui aplikasi desktop dan aplikasi HP bersamaan.',
+        'Dikte lewat PC butuh mesin STT lokal di PC: pip install "neovarch[stt]" atau faster-whisper / whisper.cpp. Tanpa itu HP memakai pengenal bawaan atau Vosk (Inggris).',
+        'Alat Kiro butuh kiro-cli terpasang (https://cli.kiro.dev/install). Crew dan Kiro selalu minta persetujuan sebelum mengubah berkas atau menjalankan perintah.',
+      ]),
+      ChangelogSection('Dikte suara (Voice STT)', [
+        'HP merekam (AAC/m4a 16 kHz), PC mentranskrip lokal dengan faster-whisper atau whisper.cpp: gratis, tanpa API berbayar, rekaman dikirim ke PC-mu sendiri.',
+        'Profil › Dikte suara: Otomatis / Lewat PC, Kirim otomatis (default mati), tombol Cek PC.',
+        'Urutan Otomatis: pengenal HP → dialog sistem → PC → Vosk (Inggris). Galat transkripsi dibedakan dari "STT tidak tersedia" dengan pesan yang jelas.',
+      ]),
+      ChangelogSection('Crew', [
+        'Tim agen untuk satu tujuan: agen utama merancang anggota (maks. 5), tugas (maks. 8), dan alur; baru jalan setelah kamu setujui.',
+        'Desktop: menu Crew (Crew, Riwayat, Lanjutan) + kartu di panel konteks. HP: tab Crew (Crew, Tugas, Lanjutan).',
+        'Alur berurutan atau dipimpin manajer (revisi sekali per tugas); template cadangan Riset, Konten, Coding, Riset + Laporan.',
+        'Ruang pixel menampilkan status tiap anggota; hasil tersimpan di Riwayat. Alat tiap anggota dibatasi rancangan dan aksi berisiko lewat persetujuan.',
+      ]),
+      ChangelogSection('Visual inline', [
+        'Blok kode visual di jawaban jadi kartu (judul, gambar, caption): spec JSON (graph, flow, bar, timeline, compare), SVG, atau HTML+CSS kecil; renderer sama di desktop dan HP.',
+        'Alat visual_check + skill visual-inline memeriksa blok sebelum dikirim; lebar menyesuaikan layar.',
+      ]),
+      ChangelogSection('Kiro', [
+        'Alat kiro: tugas coding diserahkan ke Kiro CLI di worktree sementara; diff disimpan di ~/.neovarch/kiro-proposals dan baru diterapkan setelah kamu setujui.',
+        '.kiro steering dan spec Kiroween 2026 (Neovarch Agent + Kiro Crew).',
+      ]),
+      ChangelogSection('Tempest & alat agen', [
+        'Tempest lean turns: pekerjaan yang sama dengan lebih sedikit panggilan model (langkah digabung, cache baca, snapshot proyek, tes otomatis setelah edit).',
+        'read_file tidak berputar pada pointer/diff; edit_file menerima edits berupa string JSON; apply_patch tidak salah menganggap unified diff sebagai pindah berkas.',
+      ]),
+      ChangelogSection('Android, CI & dokumen', [
+        'AGP 9.1.1 dan flutter analyze --no-fatal-infos.',
+        'Paper teknis Neovarch Agent (docs/paper) dan header remote-protocol diselaraskan dengan NOTICE.',
+      ]),
+    ],
+  ),
+  ChangelogEntry(
     version: '1.4.8',
     date: '2026-10-14',
     summary: 'Codemode (satu program memanggil banyak alat dalam satu panggilan model), Kantor ala Paperclip yang benar-benar bekerja, perintah neovarch update dan cek pembaruan dari GitHub Releases, Pamerkan dengan radar pemakaian nyata, Vault jadi vault Obsidian asli, Tempest v2 dengan web_search tanpa konfigurasi, alat agen yang lebih pintar, Mode Desain, dan chat Android yang lebih rapi.',
